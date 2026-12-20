@@ -308,6 +308,15 @@
     elStatus.className = "status" + (isErr ? (isErr === "warn" ? " warn" : " err") : "");
   }
   function sleep(ms){ return new Promise(r => setTimeout(r, ms)); }
+  async function fetchT(url, opt, ms){
+    const ctrl = new AbortController();
+    const to = setTimeout(() => { try{ ctrl.abort(); }catch(e){} }, ms || 20000);
+    try{
+      return await fetch(url, Object.assign({}, opt || {}, { signal: ctrl.signal }));
+    }finally{
+      clearTimeout(to);
+    }
+  }
   function normEmail(raw){
     let s = (raw || "").trim().toLowerCase();
     if(!s) return "";
@@ -363,7 +372,9 @@
   // ---------- 中继（memom / mail.tm 跨域转发） ----------
   function candidateRelays(){
     const out = [];
-    if(cfg.relay) out.push(cfg.relay);
+    if(cfg.relay) out.push(cfg.relay.replace(/\/+$/, ""));
+    // 页面本身由本机中继托管时（http://127.0.0.1:8790/），直接同源调用
+    if(location.port === "8790" && (location.hostname === "127.0.0.1" || location.hostname === "localhost")) out.push("");
     if(out.indexOf(LOCAL_RELAY) < 0) out.push(LOCAL_RELAY);
     return out;
   }
@@ -371,14 +382,14 @@
     let lastErr = null;
     for(const base of candidateRelays()){
       try{
-        const u = base.replace(/\/+$/, "") + "/?url=" + encodeURIComponent(targetUrl);
+        const u = (base ? base + "/" : "/") + "?url=" + encodeURIComponent(targetUrl);
         const h = Object.assign({ "Accept": "application/json" }, headers || {});
         const opt = { method: method, headers: h };
         if(body !== undefined && body !== null){
           h["Content-Type"] = "application/json";
           opt.body = JSON.stringify(body);
         }
-        const res = await fetch(u, opt);
+        const res = await fetchT(u, opt, 32000);
         const text = await res.text();
         let json = null;
         try{ json = text ? JSON.parse(text) : {}; }catch(e){ json = null; }
@@ -399,7 +410,7 @@
       headers["Content-Type"] = "application/json";
       opt.body = JSON.stringify(body);
     }
-    const res = await fetch(cfg.api.replace(/\/+$/, "") + "/api" + path, opt);
+    const res = await fetchT(cfg.api.replace(/\/+$/, "") + "/api" + path, opt, 15000);
     const text = await res.text();
     let json = null;
     try{ json = text ? JSON.parse(text) : {}; }catch(e){ json = null; }

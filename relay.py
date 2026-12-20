@@ -7,6 +7,7 @@ import json
 import os
 import socket
 import sys
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -68,7 +69,15 @@ class Handler(BaseHTTPRequestHandler):
 
     def _handle_preflight_or_health(self):
         parsed = urllib.parse.urlparse(self.path)
+        qs0 = urllib.parse.parse_qs(parsed.query)
         origin = self.headers.get("Origin")
+        if parsed.path in ("/", "/index.html") and self.command in ("GET", "HEAD") and not qs0.get("url"):
+            idx = os.path.join(os.path.dirname(os.path.abspath(__file__)), "index.html")
+            if os.path.exists(idx):
+                with open(idx, "rb") as f:
+                    data = f.read()
+                self._send(200, data, "text/html; charset=utf-8", origin)
+                return True
         if parsed.path == "/health":
             self._send(200, b"muse-mail-relay ok", "text/plain; charset=utf-8", origin)
             return True
@@ -115,20 +124,32 @@ class Handler(BaseHTTPRequestHandler):
             if v:
                 hdrs[h] = v
         req = urllib.request.Request(t.geturl(), data=body, headers=hdrs, method=self.command)
-        try:
-            with urllib.request.urlopen(req, timeout=30) as resp:
-                raw = resp.read()
-                self._send(resp.status, raw, resp.headers.get("Content-Type") or "application/json", origin)
-        except urllib.error.HTTPError as e:
+        last_err = None
+        for attempt in range(3):
             try:
-                raw = e.read()
-            except Exception:
-                raw = b""
-            ct = e.headers.get("Content-Type") if e.headers else "application/json"
-            self._send(e.code, raw, ct or "application/json", origin)
-        except Exception as e:
-            msg = json.dumps({"ok": False, "message": "upstream error: %s" % str(e)[:160]})
-            self._send(502, msg, origin=origin)
+                with urllib.request.urlopen(req, timeout=30) as resp:
+                    raw = resp.read()
+                    self._send(resp.status, raw, resp.headers.get("Content-Type") or "application/json", origin)
+                    return
+            except urllib.error.HTTPError as e:
+                try:
+                    raw = e.read()
+                except Exception:
+                    raw = b""
+                ct = e.headers.get("Content-Type") if e.headers else "application/json"
+                if e.code in (429, 500, 502, 503, 504) and attempt < 2:
+                    last_err = "HTTP %d" % e.code
+                    time.sleep(1.5 + attempt)
+                    continue
+                self._send(e.code, raw, ct or "application/json", origin)
+                return
+            except Exception as e:
+                last_err = "%s: %s" % (type(e).__name__, str(e)[:120])
+                if attempt < 2:
+                    time.sleep(1.5 + attempt)
+                    continue
+        msg = json.dumps({"ok": False, "message": "upstream error: %s" % (last_err or "unknown")})
+        self._send(502, msg, origin=origin)
 
 
 def main():

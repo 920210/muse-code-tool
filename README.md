@@ -19,7 +19,7 @@
 
 `api.mail.tm` 和 `tfm.memom.mom` 的接口不返回 CORS 头，浏览器不允许网页从别的域名直接读取，所以这两个平台要走一个「中继」转发（只转发白名单内的三个邮箱服务）。
 
-- 本机：直接运行 `relay.py`（`python relay.py`，监听 `http://127.0.0.1:8790`），网页默认会自动落到这个本机中继，仅在这台电脑上可用。
+- 本机：直接运行 `relay.py`（或双击 `start_relay.bat`，监听 `http://127.0.0.1:8790`）。它同时托管页面本体，电脑上直接打开 **http://127.0.0.1:8790/** 即可，三个平台全部可用、无跨域问题；在这台电脑上打开 GitHub Pages 版时，Chrome/Edge 会弹「访问本地网络设备」授权，点允许后也会自动走本机中继。
 - 公网（手机也能用）：把 `worker/` 目录部署为 Cloudflare Worker（`cd worker && wrangler deploy`），得到 `https://muse-mail-relay.<你的子域>.workers.dev`，填到页面右上角「设置 → 中继地址」并保存。
 
 ## 部署
