@@ -217,8 +217,9 @@
   function extractCode(text){
     const t = stripHtml(text);
     const pats = [
-      /(?:code|验证码|verification)[^0-9]{0,20}(\d{4,8})/i,
+      /(?:code|验证码|verification)[^0-9]{0,20}(\d{6})\b/i,
       /\b(\d{6})\b/,
+      /(?:code|验证码|verification)[^0-9]{0,20}(\d{4,8})/i,
       /\b(\d{4,8})\b/
     ];
     for(const p of pats){ const m = t.match(p); if(m) return m[1]; }
@@ -381,7 +382,7 @@
           code: code || ""
         });
       }
-      const withCode = out.find(x => x.code);
+      const withCode = out.find(x => x.code && x.code.length === 6) || out.find(x => x.code);
       elCodeCard.style.display = "block";
       if(withCode){
         elCode.textContent = withCode.code;
