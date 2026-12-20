@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Muse 验证码取件</title>
+<meta name="theme-color" content="#0b1020">
+<style>
+  :root{
+    --bg:#0b1020; --card:#141a2e; --card2:#1b2340; --line:#2a3457;
+    --txt:#eaf0ff; --dim:#93a0c4; --accent:#6c8cff; --accent2:#47d3a5; --danger:#ff6b7a;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+  html,body{margin:0; min-height:100%}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",Roboto,sans-serif;
+    background:radial-gradient(1200px 600px at 50% -10%, #1d2a57 0%, var(--bg) 55%) fixed;
+    color:var(--txt); display:flex; flex-direction:column; align-items:center; padding:22px 14px 40px;
+  }
+  .wrap{width:100%; max-width:520px}
+  header{display:flex; align-items:center; justify-content:space-between; margin-bottom:18px}
+  .brand{display:flex; align-items:center; gap:10px}
+  .logo{width:38px; height:38px; border-radius:11px; background:linear-gradient(135deg,var(--accent),#9b6cff);
+        display:flex; align-items:center; justify-content:center; font-weight:800; font-size:19px; box-shadow:0 6px 20px rgba(108,140,255,.35)}
+  h1{font-size:19px; margin:0; letter-spacing:.5px}
+  .sub{font-size:12px; color:var(--dim); margin-top:2px}
+  .gear{background:var(--card); border:1px solid var(--line); color:var(--dim); border-radius:10px; padding:8px 11px; font-size:12px; cursor:pointer}
+  .card{background:linear-gradient(180deg,var(--card),var(--card2)); border:1px solid var(--line); border-radius:18px; padding:18px; box-shadow:0 18px 50px rgba(0,0,0,.35); margin-bottom:14px}
+  label{display:block; font-size:12px; color:var(--dim); margin:0 0 8px 2px}
+  .inputRow{display:flex; gap:10px}
+  input[type=text], input[type=password]{
+    width:100%; background:#0f152b; border:1px solid var(--line); color:var(--txt); border-radius:12px;
+    padding:14px 14px; font-size:16px; outline:none; transition:border-color .15s, box-shadow .15s;
+  }
+  input[type=text]:focus, input[type=password]:focus{border-color:var(--accent); box-shadow:0 0 0 3px rgba(108,140,255,.18)}
+  .suffix{display:flex; align-items:center; color:var(--dim); font-size:13px; white-space:nowrap; padding-left:2px}
+  .btn{
+    width:100%; border:0; border-radius:13px; padding:15px; font-size:16px; font-weight:700; cursor:pointer;
+    background:linear-gradient(135deg,var(--accent),#7a6cff); color:#fff; margin-top:12px;
+    box-shadow:0 10px 26px rgba(108,140,255,.32); transition:transform .06s, filter .15s;
+  }
+  .btn:active{transform:scale(.985)}
+  .btn:disabled{filter:grayscale(.5) brightness(.75); cursor:not-allowed}
+  .btn.ghost{background:transparent; border:1px solid var(--line); color:var(--txt); box-shadow:none; font-weight:600; font-size:13px; padding:11px}
+  .status{font-size:13px; color:var(--dim); margin-top:12px; min-height:18px; line-height:1.5; word-break:break-all}
+  .status.err{color:var(--danger)}
+  .codeBox{text-align:center; padding:24px 12px 18px; display:none}
+  .codeLabel{font-size:12px; color:var(--dim); letter-spacing:1px; margin-bottom:8px}
+  .code{
+    font-family:"SFMono-Regular",Consolas,"Liberation Mono",monospace; font-size:58px; font-weight:800; letter-spacing:10px;
+    color:#fff; text-shadow:0 0 28px rgba(108,140,255,.55); cursor:pointer; user-select:all; padding-left:10px;
+  }
+  .copyHint{font-size:12px; color:var(--accent2); margin-top:6px; min-height:16px}
+  .meta{font-size:12px; color:var(--dim); margin-top:6px; line-height:1.5}
+  .row{display:flex; align-items:center; justify-content:space-between; gap:10px; margin-top:12px}
+  .switch{display:flex; align-items:center; gap:8px; font-size:13px; color:var(--dim); cursor:pointer; user-select:none}
+  .switch input{width:18px; height:18px; accent-color:var(--accent)}
+  .mailList{margin-top:6px}
+  .mail{background:#10162c; border:1px solid var(--line); border-radius:12px; padding:11px 12px; margin-top:8px; display:flex; gap:10px; align-items:flex-start; cursor:pointer}
+  .mail:active{background:#131a34}
+  .mail .dot{width:8px; height:8px; border-radius:50%; background:var(--line); margin-top:6px; flex:none}
+  .mail.has .dot{background:var(--accent2); box-shadow:0 0 10px rgba(71,211,165,.6)}
+  .mail .t{font-size:13px; line-height:1.35; overflow:hidden; text-overflow:ellipsis; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical}
+  .mail .d{font-size:11px; color:var(--dim); margin-top:3px}
+  .mail .c{margin-left:auto; font-family:Consolas,monospace; font-weight:700; color:var(--accent2); font-size:14px; white-space:nowrap; align-self:center}
+  .panel{display:none}
+  .panel.show{display:block}
+  .field{margin-bottom:12px}
+  .tip{font-size:11px; color:#6f7ca0; line-height:1.55; margin-top:8px}
+  .foot{font-size:11px; color:#5d6a8e; text-align:center; margin-top:6px}
+  .foot a{color:var(--dim)}
+  @media (max-width:420px){ .code{font-size:46px; letter-spacing:7px} }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <div class="logo">M</div>
+      <div>
+        <h1>Muse 验证码取件</h1>
+        <div class="sub">Xi Mail · 邮箱收码，一键取用</div>
+      </div>
+    </div>
+    <button class="gear" id="gear" type="button">设置</button>
+  </header>
+
+  <div class="card">
+    <label for="email">注册用的邮箱</label>
+    <div class="inputRow">
+      <input id="email" type="text" inputmode="email" autocomplete="off" autocapitalize="off" spellcheck="false"
+             placeholder="例如 ph9i6fpl3o">
+      <div class="suffix" id="suffix">@jiedia.me</div>
+    </div>
+    <button class="btn" id="getBtn" type="button">获取验证码</button>
+    <div class="status" id="status">输入注册时的邮箱，点「获取验证码」。</div>
+  </div>
+
+  <div class="card" id="codeCard" style="display:none">
+    <div class="codeBox" id="codeBox">
+      <div class="codeLabel">最新验证码</div>
+      <div class="code" id="code" title="点击复制">—</div>
+      <div class="copyHint" id="copyHint"></div>
+      <div class="meta" id="mailMeta"></div>
+      <div class="row">
+        <label class="switch"><input type="checkbox" id="auto" checked> 自动刷新（5 秒）</label>
+      </div>
+    </div>
+    <div class="mailList" id="mailList"></div>
+  </div>
+
+  <div class="card panel" id="panel">
+    <div class="field">
+      <label>Xi Mail 地址</label>
+      <input id="cfgApi" type="text" autocapitalize="off" spellcheck="false">
+    </div>
+    <div class="field">
+      <label>管理员邮箱</label>
+      <input id="cfgAdmin" type="text" autocapitalize="off" spellcheck="false">
+    </div>
+    <div class="field">
+      <label>管理员密码</label>
+      <input id="cfgPass" type="password" autocomplete="off">
+    </div>
+    <div class="field">
+      <label>默认邮箱后缀</label>
+      <input id="cfgDomain" type="text" autocapitalize="off" spellcheck="false">
+    </div>
+    <button class="btn" id="saveCfg" type="button">保存设置</button>
+    <button class="btn ghost" id="resetCfg" type="button">恢复默认</button>
+    <div class="tip">配置只保存在本机浏览器（localStorage），不会上传到任何第三方。默认已内置管理员账号，一般不用改。</div>
+  </div>
+
+  <div class="foot">后台入口：<a href="https://mail.jiedia.me" target="_blank" rel="noopener">mail.jiedia.me</a></div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  const DEFAULTS = {
+    api: "https://mail.jiedia.me",
+    admin: "admin@jiedia.me",
+    pass: "920210",
+    domain: "jiedia.me"
+  };
+  const LS_KEY = "muse_code_fetcher_cfg_v1";
+
+  function loadCfg(){
+    try{
+      const s = JSON.parse(localStorage.getItem(LS_KEY) || "{}");
+      return Object.assign({}, DEFAULTS, s || {});
+    }catch(e){ return Object.assign({}, DEFAULTS); }
+  }
+  function saveCfg(c){ localStorage.setItem(LS_KEY, JSON.stringify(c)); }
+
+  let cfg = loadCfg();
+  let token = "";
+  let tokenAt = 0;
+  let currentEmail = "";
+  let timer = null;
+  let busy = false;
+
+  const $ = id => document.getElementById(id);
+  const elEmail = $("email"), elSuffix = $("suffix"), elBtn = $("getBtn"), elStatus = $("status");
+  const elCodeCard = $("codeCard"), elCode = $("code"), elMeta = $("mailMeta"), elList = $("mailList");
+  const elCopyHint = $("copyHint"), elAuto = $("auto"), elPanel = $("panel");
+
+  function applyCfgUI(){
+    elSuffix.textContent = "@" + cfg.domain.replace(/^@/, "");
+    $("cfgApi").value = cfg.api;
+    $("cfgAdmin").value = cfg.admin;
+    $("cfgPass").value = cfg.pass;
+    $("cfgDomain").value = cfg.domain;
+  }
+  applyCfgUI();
+
+  // ---------- 配置面板 ----------
+  $("gear").onclick = () => elPanel.classList.toggle("show");
+  $("saveCfg").onclick = () => {
+    cfg = {
+      api: $("cfgApi").value.trim().replace(/\/+$/, "") || DEFAULTS.api,
+      admin: $("cfgAdmin").value.trim() || DEFAULTS.admin,
+      pass: $("cfgPass").value || DEFAULTS.pass,
+      domain: $("cfgDomain").value.trim().replace(/^@/, "") || DEFAULTS.domain
+    };
+    saveCfg(cfg); applyCfgUI(); token = ""; tokenAt = 0;
+    elPanel.classList.remove("show");
+    setStatus("设置已保存。");
+  };
+  $("resetCfg").onclick = () => {
+    localStorage.removeItem(LS_KEY); cfg = Object.assign({}, DEFAULTS);
+    applyCfgUI(); token = ""; tokenAt = 0;
+    setStatus("已恢复默认设置。");
+  };
+
+  // ---------- 工具 ----------
+  function setStatus(msg, isErr){
+    elStatus.textContent = msg || "";
+    elStatus.className = "status" + (isErr ? " err" : "");
+  }
+  function sleep(ms){ return new Promise(r => setTimeout(r, ms)); }
+  function normEmail(raw){
+    let s = (raw || "").trim().toLowerCase();
+    if(!s) return "";
+    if(s.indexOf("@") === -1) s += "@" + cfg.domain;
+    return s;
+  }
+  function stripHtml(h){
+    return String(h || "")
+      .replace(/<style[\s\S]*?<\/style>/gi, " ")
+      .replace(/<script[\s\S]*?<\/script>/gi, " ")
+      .replace(/<[^>]+>/g, " ")
+      .replace(/&nbsp;/gi, " ")
+      .replace(/&amp;/gi, "&").replace(/&lt;/gi, "<").replace(/&gt;/gi, ">").replace(/&#39;/gi, "'").replace(/&quot;/gi, '"')
+      .replace(/\s+/g, " ");
+  }
+  function extractCode(text){
+    const t = stripHtml(text);
+    const pats = [
+      /(?:code|验证码|verification)[^0-9]{0,20}(\d{4,8})/i,
+      /\b(\d{6})\b/,
+      /\b(\d{4,8})\b/
+    ];
+    for(const p of pats){ const m = t.match(p); if(m) return m[1]; }
+    return "";
+  }
+  function fmtTime(v){
+    if(v === null || v === undefined || v === "") return "";
+    let s = String(v);
+    if(/^\d{10}$/.test(s)) s = s + "000";
+    if(/^\d{13}$/.test(s)){
+      const d = new Date(Number(s));
+      if(!isNaN(d)) return d.toLocaleString("zh-CN", {hour12:false});
+    }
+    return s.replace("T", " ").slice(0, 19);
+  }
+  function escapeHtml(s){
+    return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  }
+
+  // ---------- Xi Mail API ----------
+  async function rawFetch(method, path, body, tok){
+    const headers = { "Accept": "application/json" };
+    if(tok) headers["Authorization"] = tok;
+    const opt = { method, headers };
+    if(body !== undefined && body !== null){
+      headers["Content-Type"] = "application/json";
+      opt.body = JSON.stringify(body);
+    }
+    const res = await fetch(cfg.api.replace(/\/+$/, "") + "/api" + path, opt);
+    const text = await res.text();
+    let json = null;
+    try{ json = text ? JSON.parse(text) : {}; }catch(e){ json = null; }
+    return { http: res.status, json, text };
+  }
+
+  async function req(method, path, body, noRetry){
+    let lastErr = null;
+    for(let attempt = 0; attempt < 4; attempt++){
+      try{
+        if(!token) await login(false);
+        let r = await rawFetch(method, path, body, token);
+        // 401 或业务码 401 → 重新登录一次
+        if((r.http === 401 || (r.json && r.json.code === 401)) && !noRetry){
+          token = ""; await login(true);
+          r = await rawFetch(method, path, body, token);
+        }
+        if(!r.json){
+          throw new Error("服务器返回的不是 JSON（HTTP " + r.http + "）: " + (r.text || "").slice(0, 80));
+        }
+        if(r.http >= 500) throw new Error("服务器错误 HTTP " + r.http);
+        const code = r.json.code;
+        if(code !== undefined && code !== null && code !== 200 && code !== 0){
+          const msg = r.json.message || r.json.msg || ("业务错误 code=" + code);
+          const e = new Error(msg); e.biz = true; e.code = code;
+          throw e;
+        }
+        return r.json;
+      }catch(e){
+        lastErr = e;
+        // 业务错误不重试
+        if(e && e.biz && !/token|登录|auth/i.test(e.message || "")) throw e;
+        await sleep(700 * (attempt + 1));
+      }
+    }
+    throw lastErr || new Error("网络异常");
+  }
+
+  async function login(force){
+    if(token && !force) return token;
+    const r = await rawFetch("POST", "/login", { email: cfg.admin, password: cfg.pass }, "");
+    if(r.http !== 200 || !r.json || r.json.code !== 200){
+      throw new Error("登录 Xi Mail 失败：" + (r.json ? (r.json.message || r.json.code) : ("HTTP " + r.http)));
+    }
+    const tok = (r.json.data && r.json.data.token) || "";
+    if(!tok) throw new Error("登录成功但没有拿到 token");
+    token = tok; tokenAt = Date.now();
+    return token;
+  }
+
+  async function findAccount(email){
+    const res = await req("GET", "/account/list");
+    let arr = res.data;
+    if(arr && !Array.isArray(arr)) arr = arr.list || arr.records || arr.accounts || [];
+    if(!Array.isArray(arr)) arr = [];
+    return arr.find(a => String(a.email || "").toLowerCase() === email) || null;
+  }
+
+  async function listMails(accountId){
+    const res = await req("GET", "/email/list?accountId=" + encodeURIComponent(accountId) + "&size=20&type=0&timeSort=0&emailId=0");
+    let d = res.data || {};
+    let arr = Array.isArray(d) ? d : (d.list || d.records || []);
+    if(!Array.isArray(arr)) arr = [];
+    // 按时间倒序（新邮件在前）
+    const t = m => { const v = m.createTime || m.time || m.date || m.sendTime || ""; const n = Date.parse(String(v).replace(" ", "T")); return isNaN(n) ? 0 : n; };
+    arr = arr.slice().sort((a, b) => t(b) - t(a));
+    return arr;
+  }
+
+  async function fetchContent(emailId){
+    try{
+      const res = await req("GET", "/email/content?emailId=" + encodeURIComponent(emailId));
+      const d = res.data || {};
+      if(typeof d === "string") return d;
+      return (d.text || "") + "\n" + (d.content || "");
+    }catch(e){ return ""; }
+  }
+
+  // ---------- 主流程 ----------
+  async function grab(manual){
+    if(busy) return;
+    const email = normEmail(elEmail.value);
+    if(!email){ setStatus("请先输入注册用的邮箱。", true); return; }
+    if(email.indexOf("@") < 1) { setStatus("邮箱格式不对。", true); return; }
+    currentEmail = email;
+    busy = true; elBtn.disabled = true;
+    if(manual) setStatus("正在查询 " + email + " …");
+    try{
+      let acc = await findAccount(email);
+      if(!acc){
+        // 账号列表可能有缓存，重登一次再查
+        token = ""; await login(true);
+        acc = await findAccount(email);
+      }
+      if(!acc){
+        elCodeCard.style.display = "block";
+        elCode.textContent = "—"; elMeta.textContent = "";
+        elCopyHint.textContent = "";
+        elList.innerHTML = "";
+        setStatus("没有找到这个邮箱（" + email + "）。先在 Muse 注册流程里创建好邮箱再来取码。", true);
+        stopTimer();
+        return;
+      }
+      const mails = await listMails(acc.accountId);
+      if(mails.length === 0){
+        elCodeCard.style.display = "block";
+        elCode.textContent = "…"; elMeta.textContent = "";
+        elCopyHint.textContent = "";
+        elList.innerHTML = "";
+        setStatus("邮箱存在，但还没收到邮件。保持自动刷新，等 Muse 发码…");
+        ensureTimer();
+        if(manual) setStatus("邮箱存在（accountId=" + acc.accountId + "），暂时没有邮件，等待新邮件…");
+        return;
+      }
+      // 解析每封的验证码（列表自带 content；没有就拉详情）
+      const out = [];
+      for(let i = 0; i < mails.length; i++){
+        const m = mails[i];
+        const mid = m.emailId;
+        let code = extractCode((m.subject || "") + " " + (m.text || "") + " " + (m.content || ""));
+        let full = null;
+        if(!code){
+          full = await fetchContent(mid);
+          code = extractCode(full);
+        }
+        out.push({
+          id: mid,
+          subject: m.subject || "(无主题)",
+          from: m.sendEmail || m.name || "",
+          time: fmtTime(m.createTime || m.time || m.date || m.sendTime),
+          code: code || ""
+        });
+      }
+      const withCode = out.find(x => x.code);
+      elCodeCard.style.display = "block";
+      if(withCode){
+        elCode.textContent = withCode.code;
+        elMeta.innerHTML = escapeHtml(withCode.subject) + "<br>来自 " + escapeHtml(withCode.from) + " · " + escapeHtml(withCode.time);
+        elCopyHint.textContent = "点击大数字即可复制";
+        setStatus("已取到验证码（共 " + out.length + " 封邮件，最新带码邮件：" + withCode.time + "）");
+      }else{
+        elCode.textContent = "—";
+        elMeta.textContent = "";
+        elCopyHint.textContent = "";
+        setStatus("邮箱里有 " + out.length + " 封邮件，但没识别出验证码。保持自动刷新，等新邮件…");
+      }
+      // 最近邮件列表
+      elList.innerHTML = out.slice(0, 6).map(x =>
+        '<div class="mail' + (x.code ? " has" : "") + '" data-code="' + escapeHtml(x.code) + '">' +
+          '<div class="dot"></div>' +
+          '<div style="min-width:0;flex:1"><div class="t">' + escapeHtml(x.subject) + '</div>' +
+          '<div class="d">' + escapeHtml(x.from) + ' · ' + escapeHtml(x.time) + '</div></div>' +
+          '<div class="c">' + (x.code ? escapeHtml(x.code) : "无码") + '</div>' +
+        '</div>'
+      ).join("");
+      elList.querySelectorAll(".mail").forEach(el => {
+        el.onclick = () => { const c = el.getAttribute("data-code"); if(c) copyCode(c); };
+      });
+      if(withCode || !manual) stopTimer(); // 拿到码后停在当前结果，不再轮询
+      if(!withCode) ensureTimer();
+    }catch(e){
+      setStatus("查询失败：" + (e && e.message ? e.message : e) + "（网络抖动会自动重试，也可再点一次获取）", true);
+    }finally{
+      busy = false; elBtn.disabled = false;
+    }
+  }
+
+  function copyCode(code){
+    if(!code) return;
+    const done = () => { elCopyHint.textContent = "已复制 " + code + " ✓"; setTimeout(() => { elCopyHint.textContent = "点击大数字即可复制"; }, 1800); };
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(code).then(done).catch(() => fallbackCopy(code, done));
+    }else fallbackCopy(code, done);
+  }
+  function fallbackCopy(s, cb){
+    const ta = document.createElement("textarea");
+    ta.value = s; ta.style.position = "fixed"; ta.style.opacity = "0";
+    document.body.appendChild(ta); ta.select();
+    try{ document.execCommand("copy"); cb(); }catch(e){}
+    document.body.removeChild(ta);
+  }
+  elCode.onclick = () => { const c = elCode.textContent.trim(); if(/^\d{4,8}$/.test(c)) copyCode(c); };
+
+  function stopTimer(){ if(timer){ clearInterval(timer); timer = null; } }
+  function ensureTimer(){
+    stopTimer();
+    if(!elAuto.checked) return;
+    timer = setInterval(() => {
+      if(!elAuto.checked || document.hidden) return;
+      if(currentEmail) grab(false);
+    }, 5000);
+  }
+  elAuto.onchange = () => { if(elAuto.checked) ensureTimer(); else stopTimer(); };
+
+  elBtn.onclick = () => grab(true);
+  elEmail.addEventListener("keydown", e => { if(e.key === "Enter"){ e.preventDefault(); grab(true); } });
+  elEmail.addEventListener("input", () => { stopTimer(); });
+})();
+</script>
+</body>
+</html>
